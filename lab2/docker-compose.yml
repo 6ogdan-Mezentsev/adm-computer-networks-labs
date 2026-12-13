@@ -1,0 +1,51 @@
+name: lab03-patroni
+services:
+  zoo:
+    image: zookeeper:3.9
+    volumes:
+      - zoo-data:/data
+      - zoo-log:/datalog
+    healthcheck:
+      test: ["CMD", "zkServer.sh", "status"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  pg-master:
+    build: .
+    depends_on:
+      zoo:
+        condition: service_healthy
+    command: ["/postgres0.yml"]
+    stop_grace_period: 60s
+    expose: ["8008"]
+    ports: ["127.0.0.1:5433:5432"]
+    volumes:
+      - pg0:/var/lib/postgresql/data
+
+  pg-slave:
+    build: .
+    depends_on:
+      zoo:
+        condition: service_healthy
+    command: ["/postgres1.yml"]
+    stop_grace_period: 60s
+    expose: ["8008"]
+    ports: ["127.0.0.1:5434:5432"]
+    volumes:
+      - pg1:/var/lib/postgresql/data
+
+  haproxy:
+    image: haproxy:3.0
+    depends_on: [pg-master, pg-slave]
+    ports:
+      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:17000:7000"
+    volumes:
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+
+volumes:
+  pg0:
+  pg1:
+  zoo-data:
+  zoo-log:
