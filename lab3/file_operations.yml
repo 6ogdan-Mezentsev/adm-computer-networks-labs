@@ -1,0 +1,27 @@
+---
+- name: Работа с текстовым файлом
+  hosts: my_servers
+  vars:
+    test_file: "{{ ansible_env.HOME }}/lab3_test.txt"
+
+  tasks:
+    - name: Создать файл
+      copy:
+        dest: "{{ test_file }}"
+        content: "Первая строка\n"
+
+    - name: Проверить наличие файла и прочитать его содержимое
+      command: cat {{ test_file }}
+      register: result
+      changed_when: false
+      failed_when: result.rc != 0 or result.stdout != 'Первая строка'
+
+    - name: Изменить содержимое файла
+      copy:
+        dest: "{{ test_file }}"
+        content: "Новое содержимое\n"
+
+    - name: Удалить файл
+      file:
+        path: "{{ test_file }}"
+        state: absent

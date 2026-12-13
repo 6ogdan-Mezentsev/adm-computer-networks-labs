@@ -1,0 +1,19 @@
+{{ domain_name }} {
+{% if duckdns_token %}
+	tls {
+		dns duckdns {{ duckdns_token }}
+	}
+{% else %}
+	tls internal
+{% endif %}
+
+	root * {{ site_root }}
+	file_server
+	header X-Lab "03"
+
+	log {
+		output file {{ log.file }}
+		format json
+		level {{ log.level }}
+	}
+}

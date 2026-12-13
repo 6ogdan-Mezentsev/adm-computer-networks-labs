@@ -1,0 +1,72 @@
+---
+- name: Установить зависимости для подключения репозитория
+  apt:
+    name:
+      - ca-certificates
+      - debian-keyring
+      - debian-archive-keyring
+      - apt-transport-https
+    state: present
+
+- name: Скачать открытый ключ репозитория Caddy
+  get_url:
+    url: https://dl.cloudsmith.io/public/caddy/stable/gpg.key
+    dest: /usr/share/keyrings/caddy-stable.asc
+    mode: "0644"
+
+- name: Подключить репозиторий Caddy
+  apt_repository:
+    repo: "deb [signed-by=/usr/share/keyrings/caddy-stable.asc] https://dl.cloudsmith.io/public/caddy/stable/deb/debian any-version main"
+    filename: caddy-stable
+
+- name: Установить Caddy
+  apt:
+    name: caddy
+    state: present
+    update_cache: true
+
+- name: Настроить поддержку DuckDNS
+  when: duckdns_token != ""
+  block:
+    - name: Получить список модулей Caddy
+      command: caddy list-modules
+      register: modules
+      changed_when: false
+
+    - name: Установить модуль DuckDNS
+      command: caddy add-package github.com/caddy-dns/duckdns
+      when: "'dns.providers.duckdns' not in modules.stdout"
+
+- name: Создать каталог сайта
+  file:
+    path: "{{ site_root }}"
+    state: directory
+    mode: "0755"
+
+- name: Скопировать свою страницу
+  copy:
+    src: index.html
+    dest: "{{ site_root }}/index.html"
+    mode: "0644"
+
+- name: Создать каталог для логов
+  file:
+    path: /var/log/caddy
+    state: directory
+    owner: caddy
+    group: caddy
+    mode: "0755"
+
+- name: Создать конфигурацию Caddy из шаблона
+  template:
+    src: Caddyfile.j2
+    dest: /etc/caddy/Caddyfile
+    owner: root
+    group: caddy
+    mode: "0640"
+  no_log: true
+
+- name: Перезапустить Caddy с новой конфигурацией
+  service:
+    name: caddy
+    state: restarted
