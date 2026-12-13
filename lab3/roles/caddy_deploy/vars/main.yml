@@ -1,0 +1,9 @@
+---
+# Для DuckDNS передай свои значения через --extra-vars @duckdns.yml.
+domain_name: "{{ ansible_default_ipv4.address }}"
+duckdns_token: ""
+
+site_root: /var/www/lab3
+log:
+  file: /var/log/caddy/access.log
+  level: INFO

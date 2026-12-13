@@ -1,0 +1,6 @@
+---
+- name: Установка и настройка Caddy
+  hosts: my_servers
+  become: true
+  roles:
+    - caddy_deploy

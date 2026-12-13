@@ -1,0 +1,3 @@
+# Скопируй этот файл в duckdns.yml и укажи свой домен и токен DuckDNS.
+domain_name: "example.duckdns.org"
+duckdns_token: ""
